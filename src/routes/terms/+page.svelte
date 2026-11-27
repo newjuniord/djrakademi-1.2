@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { Shield, FileText, CheckCircle2, AlertTriangle, Scale } from 'lucide-svelte';
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	const i18n = {
 		fr: {

@@ -2,7 +2,7 @@
 	import type { CoachingService } from '$lib/types/coaching';
 	import { ArrowRight, Clock, CalendarCheck } from 'lucide-svelte';
 	import { page } from '$app/state';
-	let currentLang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let priceLabel = $derived(currentLang === 'ht' ? 'Pri sesyon an' : 'Prix de la séance');
 	let freeLabel = $derived(currentLang === 'ht' ? 'Gratis' : 'Gratuit');
 	let viewLabel = $derived(currentLang === 'ht' ? 'Gade dat ki disponib yo' : 'Voir les dates disponibles');

@@ -3,8 +3,8 @@
 	import { page } from '$app/state';
 	import { translateAdminToastMessage } from '$lib/admin/admin-localization';
 	import { CheckCircle2, AlertCircle, Info, X } from 'lucide-svelte';
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
-	let closeLabel = $derived(page.url.searchParams.get('lang') === 'ht' ? 'Fèmen notifikasyon an' : 'Fermer la notification');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
+	let closeLabel = $derived(currentLang === 'ht' ? 'Fèmen notifikasyon an' : 'Fermer la notification');
 
 	function showAboveModal(node: HTMLDivElement) {
 		// Native modal dialogs sit above every z-index; popovers share their top layer.

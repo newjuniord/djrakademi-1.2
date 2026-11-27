@@ -40,7 +40,7 @@
 	let purgeMessage = $state('');
 	let confirmModalOpen = $state(false);
 	let pendingPurgeDays = $state<number | null>(null);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	function promptPurgeLogs(days: number) {
 		pendingPurgeDays = days;

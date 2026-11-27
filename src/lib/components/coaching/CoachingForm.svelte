@@ -23,7 +23,7 @@
 	let error = $state('');
 	let slugEdited = $state(Boolean(defaults?.slug));
 	let submitting = $state(false);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	function updateTitle(value: string) {
 		title = value;

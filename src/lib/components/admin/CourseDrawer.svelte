@@ -19,7 +19,7 @@
 		onSave: (courseData: Partial<Course>, coverFile?: File | null) => void;
 		onManageLessons?: (courseId: string) => void;
 	} = $props();
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	// Local state synced with active course
 	let title = $state('');

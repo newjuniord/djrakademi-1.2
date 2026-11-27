@@ -2,7 +2,7 @@
 	import type { Course } from '$lib/types/admin';
 	import { ArrowRight, BookOpen } from 'lucide-svelte';
 	import { page } from '$app/state';
-	let currentLang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let freeLabel = $derived(currentLang === 'ht' ? 'Gratis' : 'Gratuit');
 	let viewLabel = $derived(currentLang === 'ht' ? 'Gade fòmasyon an' : 'Voir la formation');
 

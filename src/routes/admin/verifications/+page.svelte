@@ -30,7 +30,7 @@
 	// Pagination State
 	let pageSize = $state(10);
 	let currentPage = $state(1);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	// Detail Modal State
 	let selectedLog = $state<VerificationLog | null>(null);

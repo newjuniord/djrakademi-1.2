@@ -24,7 +24,7 @@
 	const DEFAULT_KAPSO_URL = 'https://app.kapso.ai';
 	const STORAGE_KEY = 'djr_admin_kapso_whatsapp_url';
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	let kapsoUrl = $state(DEFAULT_KAPSO_URL);
 	let customUrlInput = $state(DEFAULT_KAPSO_URL);

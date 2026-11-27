@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
 	import PublicHeader from '$lib/components/PublicHeader.svelte';
 	import PublicFooter from '$lib/components/PublicFooter.svelte';
 	import { getEbookById } from '$lib/services/ebooks';
@@ -10,11 +9,11 @@
 	import { FileText, ChevronLeft, Download, CheckCircle2, ShoppingBag, Loader2 } from 'lucide-svelte';
 	import PaymentMethodModal from '$lib/components/PaymentMethodModal.svelte';
 	import { initiatePlopplopPayment, verifyLemonSqueezyPurchase } from '$lib/services/payments';
-	import { claimFreeEbook, ownsEbook } from '$lib/services/ebook-access';
+	import { claimFreeEbook, downloadOwnedEbook, ownsEbook } from '$lib/services/ebook-access';
 	import { authState } from '$lib/auth.svelte';
 	import { toast } from '$lib/toast.svelte';
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	const i18n = {
 		fr: {
@@ -29,20 +28,22 @@
 			formatPdf: "Format numérique",
 			free: "Gratuit",
 			btnFree: "Télécharger gratuitement",
+			btnDownload: "Télécharger",
 			btnBuy: "Acheter ce livre électronique",
 			btnBuyBottom: "Acheter maintenant",
 			loadingBtn: "Chargement...",
+			retryAccess: "Réessayer la vérification de l’accès",
 			aboutTitle: "À propos de ce livre électronique",
 			aboutDescSuffix: "Ce guide est conçu pour une mise en pratique immédiate : chaque section vous donne des outils, des exemples et des étapes concrètes.",
-			features: [
-				"Accès immédiat après paiement",
+			features: (owned: boolean) => [
+				owned ? "Votre accès est actif" : "Accès immédiat après paiement",
 				"Format numérique téléchargeable",
 				"Contenu clair et pratique",
 				"Support par e-mail inclus"
 			],
-			featGrid: [
+			featGrid: (owned: boolean) => [
 				{ icon: '📄', title: 'Format numérique', desc: 'Compatible ordinateur, tablette et téléphone' },
-				{ icon: '⚡', title: 'Accès immédiat', desc: 'Téléchargement dès la confirmation du paiement' },
+				{ icon: '⚡', title: 'Accès immédiat', desc: owned ? 'Votre livre est prêt à être téléchargé' : 'Téléchargement dès la confirmation du paiement' },
 				{ icon: '🎯', title: 'Contenu pratique', desc: 'Exercices et cas pratiques inclus' },
 				{ icon: '🔄', title: 'Mises à jour gratuites', desc: 'Nouvelles versions incluses à vie' }
 			],
@@ -50,10 +51,10 @@
 			contactForm: "Formulaire de contact",
 			loginToast: "Veuillez vous connecter à votre compte pour acheter ce livre électronique.",
 			loginFreeToast: "Veuillez vous connecter à votre compte pour télécharger ce livre électronique.",
-			alreadyOwnedToast: "Vous possédez déjà ce livre électronique ! Redirection en cours...",
 			freeClaimToast: "Livre électronique débloqué ! Vous pouvez le télécharger.",
 			paymentVerifiedToast: "Paiement confirmé ! Redirection vers vos livres électroniques...",
 			errorClaimToast: "Impossible de débloquer ce livre électronique.",
+			errorDownload: "Impossible de télécharger ce livre électronique. Réessayez.",
 			errorPayment: "Une erreur est survenue lors du paiement."
 		},
 		ht: {
@@ -68,20 +69,22 @@
 			formatPdf: "Fòma dijital",
 			free: "Gratis",
 			btnFree: "Telechaje gratis",
+			btnDownload: "Telechaje",
 			btnBuy: "Achte liv dijital sa a",
 			btnBuyBottom: "Achte kounye a",
 			loadingBtn: "Chajman...",
+			retryAccess: "Verifye aksè a ankò",
 			aboutTitle: "Konsènan liv dijital sa a",
 			aboutDescSuffix: "Gid sa a fèt pou w ka aplike l dirèkteman: chak seksyon ba w zouti, egzanp ak etap konkrè pou w avanse byen vit.",
-			features: [
-				"Aksè imedyat apre peman",
+			features: (owned: boolean) => [
+				owned ? "Aksè ou aktif" : "Aksè imedyat apre peman",
 				"Fòma dijital ou ka telechaje",
 				"Kontni klè epi pratik",
 				"Sipò pa imèl enkli"
 			],
-			featGrid: [
+			featGrid: (owned: boolean) => [
 				{ icon: '📄', title: 'Fòma dijital', desc: 'Konpatib ak òdinatè, tablèt ak telefòn' },
-				{ icon: '⚡', title: 'Aksè imedyat', desc: 'Telechajman osito peman an konfime' },
+				{ icon: '⚡', title: 'Aksè imedyat', desc: owned ? 'Liv ou a pare pou w telechaje l' : 'Telechajman osito peman an konfime' },
 				{ icon: '🎯', title: 'Kontni pratik', desc: 'Egzèsis ak ka pratik enkli' },
 				{ icon: '🔄', title: 'Mizajou gratis', desc: 'Nouvo vèsyon yo enkli pou tout tan' }
 			],
@@ -89,10 +92,10 @@
 			contactForm: "Fòm kontak",
 			loginToast: "Tanpri konekte sou kont ou pou w ka achte liv dijital sa a.",
 			loginFreeToast: "Tanpri konekte sou kont ou pou w ka telechaje liv dijital sa a.",
-			alreadyOwnedToast: "Ou gen liv dijital sa a deja! N ap redirije w nan espas ou a.",
 			freeClaimToast: "Liv dijital la debloke! Ou ka telechaje l kounye a.",
 			paymentVerifiedToast: "Peman an konfime! N ap redirije w nan liv dijital ou yo...",
 			errorClaimToast: "Nou pa ka debloke liv dijital sa a.",
+			errorDownload: "Nou pa ka telechaje liv dijital sa a. Eseye ankò.",
 			errorPayment: "Yon erè rive pandan n ap trete peman an."
 		}
 	};
@@ -100,32 +103,89 @@
 	let t = $derived(i18n[currentLang]);
 
 	function getHref(path: string): string {
-		if (currentLang !== 'ht') return path;
+		if (currentLang !== 'fr') return path;
 		const url = new URL(path, page.url);
-		url.searchParams.set('lang', 'ht');
+		url.searchParams.set('lang', 'fr');
 		return `${url.pathname}${url.search}${url.hash}`;
 	}
 
 	let ebook = $state<Ebook | null>(null);
 	let loading = $state(true);
 	let checkoutLoading = $state(false);
+	let downloadLoading = $state(false);
 	let showPaymentModal = $state(false);
+	let routeEbookId = $derived(page.params.id);
+	let isFree = $derived(Boolean(ebook && (ebook.isFree || ebook.price === 0)));
 
-	onMount(async () => {
-		const ebookId = page.params.id;
-		if (ebookId) {
-			try {
-				ebook = await getEbookById(ebookId);
-			} finally {
-				loading = false;
-			}
-		} else {
-			loading = false;
-		}
+	type AccessStatus = 'checking' | 'owned' | 'available' | 'error';
+	let access = $state.raw<{ ebookId: string; userId: string; status: AccessStatus } | null>(null);
+	let userId = $derived(authState.user?.$id);
+	let accessStatus = $derived.by((): AccessStatus => {
+		if (!userId) return authState.loading ? 'checking' : 'available';
+		return access && access.ebookId === ebook?.id && access.userId === userId
+			? access.status
+			: 'checking';
+	});
+	let isOwned = $derived(accessStatus === 'owned');
+	let actionLoading = $derived(accessStatus === 'checking' || checkoutLoading || downloadLoading);
+
+	$effect(() => {
+		const ebookId = routeEbookId;
+		let active = true;
+		ebook = null;
+		showPaymentModal = false;
+		loading = Boolean(ebookId);
+		if (!ebookId) return;
+
+		void getEbookById(ebookId).then((result) => {
+			if (active) ebook = result;
+		}).catch((error) => {
+			console.error('Load ebook error:', error);
+		}).finally(() => {
+			if (active) loading = false;
+		});
+
+		return () => { active = false; };
 	});
 
+	$effect(() => {
+		const ebookId = ebook?.id;
+		if (ebookId && userId) void checkAccess(ebookId, userId);
+		else access = null;
+	});
+
+	async function checkAccess(ebookId: string, userId: string) {
+		const request = { ebookId, userId, status: 'checking' as const };
+		access = request;
+		try {
+			const owned = await ownsEbook(ebookId);
+			if (access === request) access = { ...request, status: owned ? 'owned' : 'available' };
+		} catch (error) {
+			console.error('Check ebook access error:', error);
+			if (access === request) access = { ...request, status: 'error' };
+		}
+	}
+
+	function handleAction() {
+		if (!ebook || actionLoading) return;
+		if (isOwned) void handleDownload(ebook.id);
+		else if (accessStatus === 'error' && userId) void checkAccess(ebook.id, userId);
+		else void handleBuyClick();
+	}
+
+	async function handleDownload(ebookId: string) {
+		downloadLoading = true;
+		try {
+			await downloadOwnedEbook(ebookId);
+		} catch {
+			toast.error(t.errorDownload);
+		} finally {
+			downloadLoading = false;
+		}
+	}
+
 	async function handleBuyClick() {
-		if (!ebook || checkoutLoading) return;
+		if (!ebook || checkoutLoading || isOwned) return;
 
 		if (!authState.user || !authState.user.$id) {
 			toast.info(t.loginToast);
@@ -135,20 +195,21 @@
 			return;
 		}
 
+		const product = ebook;
+		const user = authState.user;
 		checkoutLoading = true;
 		try {
-			const existingAccess = await ownsEbook(ebook.id);
-			if (existingAccess) {
-				toast.info(t.alreadyOwnedToast);
-				goto(getHref('/dashboard'));
-				return;
-			}
+			const existingAccess = await ownsEbook(product.id);
+			if (ebook?.id !== product.id || userId !== user.$id) return;
+			access = { ebookId: product.id, userId: user.$id, status: existingAccess ? 'owned' : 'available' };
+			if (existingAccess) return;
 
-			if (ebook.isFree || ebook.price === 0) {
+			if (product.isFree || product.price === 0) {
 				await handleFreeEnrollment();
 			} else {
 				try {
-					const verification = await verifyLemonSqueezyPurchase(authState.user.email, 'ebook', ebook.id);
+					const verification = await verifyLemonSqueezyPurchase(user.email, 'ebook', product.id);
+					if (ebook?.id !== product.id || userId !== user.$id) return;
 					if (verification.ok && verification.success) {
 						toast.success(t.paymentVerifiedToast, 5000);
 						setTimeout(() => goto(getHref('/dashboard#sec-ebooks')), 1800);
@@ -157,11 +218,13 @@
 				} catch (err) {
 					console.warn('[Checkout] Lemon Squeezy precheck failed, fallback to payment modal:', err);
 				}
-				showPaymentModal = true;
+				if (ebook?.id === product.id && userId === user.$id) showPaymentModal = true;
 			}
 		} catch (e) {
 			console.error('Check ebook access error:', e);
-			showPaymentModal = true;
+			if (ebook?.id === product.id && userId === user.$id && !isOwned) {
+				access = { ebookId: product.id, userId: user.$id, status: 'error' };
+			}
 		} finally {
 			checkoutLoading = false;
 		}
@@ -202,15 +265,16 @@
 
 		checkoutLoading = true;
 		try {
+			const product = ebook;
 			const userId = authState.user.$id;
 			const userName = authState.user.name || 'Client';
 			const userEmail = authState.user.email || '';
 
-			const existingAccess = await ownsEbook(ebook.id);
+			const existingAccess = await ownsEbook(product.id);
+			if (ebook?.id !== product.id || authState.user?.$id !== userId) return;
 			if (existingAccess) {
 				showPaymentModal = false;
-				toast.info(t.alreadyOwnedToast);
-				goto(getHref('/dashboard'));
+				access = { ebookId: product.id, userId, status: 'owned' };
 				return;
 			}
 
@@ -219,9 +283,9 @@
 				customerName: userName,
 				customerEmail: userEmail,
 				productType: 'ebook',
-				productId: ebook.id,
-				productTitle: ebook.title,
-				amount: ebook.price,
+				productId: product.id,
+				productTitle: product.title,
+				amount: product.price,
 				paymentMethod: method
 			});
 
@@ -240,6 +304,20 @@
 		}
 	}
 </script>
+
+{#snippet actionLabel(bottom: boolean)}
+	{#if actionLoading}
+		{t.loadingBtn}
+	{:else if isOwned}
+		{t.btnDownload}
+	{:else if accessStatus === 'error'}
+		{t.retryAccess}
+	{:else if isFree}
+		{t.btnFree}
+	{:else}
+		{bottom ? t.btnBuyBottom : t.btnBuy}
+	{/if}
+{/snippet}
 
 <svelte:head>
 	<title>{t.metaTitle(ebook?.title || t.kicker)}</title>
@@ -306,7 +384,7 @@
 
 							<!-- What's included -->
 							<div class="space-y-2">
-								{#each t.features as feature}
+								{#each t.features(isOwned) as feature}
 									<div class="flex items-center gap-2.5 text-sm text-white/60">
 										<CheckCircle2 size={15} class="text-emerald-400 shrink-0" />
 										{feature}
@@ -328,27 +406,23 @@
 
 							<!-- Price + CTA -->
 							<div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-								<div>
-									{#if ebook.isFree || ebook.price === 0}
-										<span class="text-4xl font-black text-emerald-400">{t.free}</span>
-									{:else}
-										<span class="text-4xl font-black text-white">{formatPublicPrice(ebook.price, ebook.priceUsd)}</span>
-									{/if}
-								</div>
+								{#if accessStatus === 'available'}
+									<div>
+										{#if isFree}
+											<span class="text-4xl font-black text-emerald-400">{t.free}</span>
+										{:else}
+											<span class="text-4xl font-black text-white">{formatPublicPrice(ebook.price, ebook.priceUsd)}</span>
+										{/if}
+									</div>
+								{/if}
 								<button
 									type="button"
-									disabled={checkoutLoading}
-									onclick={handleBuyClick}
+									disabled={actionLoading}
+									onclick={handleAction}
 									class="inline-flex items-center justify-center gap-2 h-14 px-10 bg-amber-400 hover:bg-amber-300 text-black font-black text-sm transition-colors shadow-xl shadow-amber-500/20 cursor-pointer disabled:opacity-50"
 								>
 									<Download size={17} />
-									{#if checkoutLoading}
-										<span>{t.loadingBtn}</span>
-									{:else if ebook.isFree || ebook.price === 0}
-										{t.btnFree}
-									{:else}
-										{t.btnBuy}
-									{/if}
+									{@render actionLabel(false)}
 								</button>
 							</div>
 						</div>
@@ -395,7 +469,7 @@
 
 					<!-- Feature grid -->
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-						{#each t.featGrid as feat}
+					{#each t.featGrid(isOwned) as feat}
 							<div class="flex items-start gap-4 p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
 								<span class="text-2xl shrink-0">{feat.icon}</span>
 								<div>
@@ -414,19 +488,21 @@
 					<h2 class="text-2xl sm:text-3xl font-black tracking-tight">{ebook.title}</h2>
 					<p class="text-white/50 text-sm leading-relaxed">{ebook.description}</p>
 					<div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-						{#if ebook.isFree || ebook.price === 0}
-							<span class="text-3xl font-black text-emerald-400">{t.free}</span>
-						{:else}
-							<span class="text-3xl font-black">{formatPublicPrice(ebook.price, ebook.priceUsd)}</span>
+						{#if accessStatus === 'available'}
+							{#if isFree}
+								<span class="text-3xl font-black text-emerald-400">{t.free}</span>
+							{:else}
+								<span class="text-3xl font-black">{formatPublicPrice(ebook.price, ebook.priceUsd)}</span>
+							{/if}
 						{/if}
 						<button
 							type="button"
-							disabled={checkoutLoading}
-							onclick={handleBuyClick}
+							disabled={actionLoading}
+							onclick={handleAction}
 							class="inline-flex items-center gap-2 px-8 py-3.5 bg-amber-400 hover:bg-amber-300 text-black font-black text-sm transition-colors cursor-pointer disabled:opacity-50"
 						>
 							<Download size={15} />
-							{ebook.isFree || ebook.price === 0 ? t.btnFree : t.btnBuyBottom}
+							{@render actionLabel(true)}
 						</button>
 					</div>
 					<p class="text-white/30 text-xs">
@@ -441,13 +517,13 @@
 	</div>
 {/if}
 
-{#if ebook}
+{#if ebook && accessStatus === 'available'}
 	<PaymentMethodModal
 		open={showPaymentModal}
 		productTitle={ebook.title}
 		amount={ebook.price}
 		amountUsd={ebook.priceUsd}
-		isFree={ebook.isFree || ebook.price === 0}
+		{isFree}
 		loading={checkoutLoading}
 		onSelectMethod={handleSelectPaymentMethod}
 		onClose={() => (showPaymentModal = false)}

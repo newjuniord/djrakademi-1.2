@@ -43,7 +43,7 @@
 	let pendingCount = $derived(summary.pending);
 	let failedCount = $derived(summary.failed);
 	let totalPages = $derived(Math.ceil(totalOrders / pageSize) || 1);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let paginationLabel = $derived(translateAdminMessage(
 		`Affichage de ${totalOrders > 0 ? (currentPage - 1) * pageSize + 1 : 0} à ${Math.min(currentPage * pageSize, totalOrders)} sur ${totalOrders} commandes`,
 		currentLang

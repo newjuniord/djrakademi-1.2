@@ -26,7 +26,7 @@ export async function downloadOwnedEbook(ebookId: string): Promise<void> {
 	}
 	const blob = await response.blob();
 	const disposition = response.headers.get('content-disposition') || '';
-	const filename = disposition.match(/filename="([^"]+)"/i)?.[1] || 'ebook.pdf';
+	const filename = disposition.match(/filename="([^"]+)"/i)?.[1] || 'ebook';
 	const url = URL.createObjectURL(blob);
 	const anchor = document.createElement('a');
 	anchor.href = url;

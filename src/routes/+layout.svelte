@@ -14,7 +14,7 @@
 		page.url.pathname === '/' || page.url.pathname === '/contact'
 	);
 	$effect(() => {
-		document.documentElement.lang = page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr';
+		document.documentElement.lang = page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht';
 	});
 
 	onMount(() => {

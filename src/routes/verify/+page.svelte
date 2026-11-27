@@ -21,12 +21,12 @@
 	import { authState } from '$lib/auth.svelte';
 	import { verifyLemonSqueezyEmail, verifyPlopplopReference } from '$lib/services/payments';
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	function getHref(path: string) {
-		if (currentLang !== 'ht') return path;
+		if (currentLang !== 'fr') return path;
 		const url = new URL(path, page.url);
-		url.searchParams.set('lang', 'ht');
+		url.searchParams.set('lang', 'fr');
 		return `${url.pathname}${url.search}${url.hash}`;
 	}
 

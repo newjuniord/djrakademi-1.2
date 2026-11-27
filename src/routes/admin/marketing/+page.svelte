@@ -8,7 +8,7 @@
 
 	type Segment = 'all' | 'buyers' | 'nonbuyers';
 	type SendState = { email: string; status: 'waiting' | 'sending' | 'success' | 'error'; error?: string };
-	let lang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let lang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	const copy = {
 		fr: {
 			title: 'E-mails marketing', intro: 'Créez votre message, choisissez les comptes destinataires et suivez chaque envoi en direct.',

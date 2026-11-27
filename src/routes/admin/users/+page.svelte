@@ -52,7 +52,7 @@
 	}
 
 	let totalPages = $derived(Math.max(1, Math.ceil(totalUsers / pageSize)));
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let startRange = $derived(totalUsers === 0 ? 0 : (currentPage - 1) * pageSize + 1);
 	let endRange = $derived(Math.min(currentPage * pageSize, totalUsers));
 

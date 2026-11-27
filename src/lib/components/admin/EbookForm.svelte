@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { translateAdminMessage } from '$lib/admin/admin-localization';
 	import type { Ebook } from '$lib/types/admin';
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	import { FileText, Upload, Image as ImageIcon, CheckCircle, ArrowLeft, Loader2 } from 'lucide-svelte';
 
 	let {

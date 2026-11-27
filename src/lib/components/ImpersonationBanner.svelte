@@ -4,7 +4,7 @@
 	import { getImpersonationMarker, returnToAdminSession, type ImpersonationMarker } from '$lib/admin/admin-client';
 	import { toast } from '$lib/toast.svelte';
 	import { page } from '$app/state';
-	let currentLang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	let marker = $state<ImpersonationMarker | null>(null);
 	let returning = $state(false);

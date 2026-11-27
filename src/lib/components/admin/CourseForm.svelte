@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { translateAdminMessage } from '$lib/admin/admin-localization';
 	import { untrack } from 'svelte';
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	import type { Course, CourseModule, Lesson } from '$lib/types/admin';
 	import {
 		Plus,

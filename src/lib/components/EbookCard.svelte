@@ -2,7 +2,7 @@
 	import type { Ebook } from '$lib/types/admin';
 	import { ArrowRight, FileText } from 'lucide-svelte';
 	import { page } from '$app/state';
-	let currentLang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let freeLabel = $derived(currentLang === 'ht' ? 'Gratis' : 'Gratuit');
 	let viewLabel = $derived(currentLang === 'ht' ? 'Gade liv dijital la' : 'Voir le livre numérique');
 

@@ -28,7 +28,7 @@
 	} from 'lucide-svelte';
 
 	const courseId = $derived(page.params.id);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let currentCourse = $state<Course | null>(null);
 	let loading = $state(true);
 	let saving = $state(false);

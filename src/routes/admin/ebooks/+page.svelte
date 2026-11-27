@@ -31,7 +31,7 @@
 	// Pagination state (20 per page)
 	let pageSize = $state(20);
 	let currentPage = $state(1);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	// Delete Modal state
 	let deleteModalEbook = $state<Ebook | null>(null);

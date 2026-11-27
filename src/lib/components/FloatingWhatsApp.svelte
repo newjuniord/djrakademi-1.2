@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import WhatsAppIcon from '$lib/components/icons/WhatsAppIcon.svelte';
 
-	let lang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let lang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let message = $derived(lang === 'ht'
 		? 'Bonjou, mwen gen yon kesyon sou DJR Akademi.'
 		: 'Bonjour, j’ai une question concernant DJR Akademi.');

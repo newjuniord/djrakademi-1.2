@@ -5,7 +5,7 @@
 
 	let { value = $bindable('America/Port-au-Prince'), open = $bindable(false) }: { value?: string; open?: boolean } = $props();
 	let search = $state('');
-	let currentLang = $derived(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let filtered = $derived(TIMEZONE_OPTIONS.filter((option) => `${option.label} ${option.city} ${option.value}`.toLowerCase().includes(search.toLowerCase())));
 	let selectedLabel = $derived(currentLang === 'ht' ? getTimezoneCity(value) : getTimezoneLabel(value));
 

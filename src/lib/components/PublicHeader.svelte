@@ -32,7 +32,7 @@
 	}>({ enabled: false, text: '', textColor: 'blanc', bgColor: 'noir' });
 	let announcementDismissed = $state(false);
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	const headerI18n = {
 		fr: {
@@ -89,22 +89,17 @@
 
 	let ht = $derived(headerI18n[currentLang]);
 
-	function setLanguage(lang: string) {
+	function setLanguage(lang: 'fr' | 'ht') {
 		const url = new URL(page.url);
-		if (lang === 'ht') {
-			url.searchParams.set('lang', 'ht');
-		} else {
-			url.searchParams.delete('lang');
-		}
+		url.searchParams.set('lang', lang);
 		goto(url.pathname + url.search + url.hash, { replaceState: true, keepFocus: true, invalidateAll: false });
 	}
 
 	function getHref(path: string): string {
-		if (currentLang !== 'ht') return path;
-		const [pathname, search] = path.split('?');
-		const params = new URLSearchParams(search || '');
-		params.set('lang', 'ht');
-		return `${pathname}?${params.toString()}`;
+		if (currentLang !== 'fr') return path;
+		const url = new URL(path, page.url);
+		url.searchParams.set('lang', 'fr');
+		return url.pathname + url.search + url.hash;
 	}
 
 	function clickOutside(node: HTMLElement) {

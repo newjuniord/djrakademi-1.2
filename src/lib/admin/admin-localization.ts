@@ -1004,18 +1004,6 @@ type Translated = { source: string; rendered: string };
 const textSources = new WeakMap<Text, Translated>();
 const attributeSources = new WeakMap<Element, Map<string, Translated>>();
 const attributes = ['placeholder', 'aria-label', 'title', 'alt'];
-let allowFrenchNavigation = false;
-
-export function allowNextFrenchAdminNavigation(): void {
-  allowFrenchNavigation = true;
-}
-
-export function consumeFrenchAdminNavigation(): boolean {
-  const allowed = allowFrenchNavigation;
-  allowFrenchNavigation = false;
-  return allowed;
-}
-
 export function localizeAdmin(root: HTMLElement, language: Language): () => void {
   const processText = (node: Text) => {
     if (!node.parentElement || node.parentElement.closest('script, style, textarea, [contenteditable="true"]')) return;
@@ -1035,7 +1023,7 @@ export function localizeAdmin(root: HTMLElement, language: Language): () => void
       const href = element.getAttribute('href');
       if (href && (href === '/admin' || href.startsWith('/admin/') || href.startsWith('/admin?'))) {
         const url = new URL(href, location.origin);
-        if (language === 'ht') url.searchParams.set('lang', 'ht');
+        if (language === 'fr') url.searchParams.set('lang', 'fr');
         else url.searchParams.delete('lang');
         const localizedHref = url.pathname + url.search + url.hash;
         if (href !== localizedHref) element.setAttribute('href', localizedHref);

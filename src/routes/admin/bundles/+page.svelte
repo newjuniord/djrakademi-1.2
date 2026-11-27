@@ -48,7 +48,7 @@
 	// Filter & View State
 	let searchQuery = $state('');
 	let filterStatus = $state<'all' | 'published' | 'draft'>('all');
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let viewMode = $state<'grid' | 'table'>('grid');
 
 	// Drawer / Modal Form State

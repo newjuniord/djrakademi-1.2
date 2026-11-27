@@ -8,7 +8,7 @@
 	import { authState } from '$lib/auth.svelte';
 	import { Loader2 } from 'lucide-svelte';
 	import { page } from '$app/state';
-	import { consumeFrenchAdminNavigation, localizeAdmin } from '$lib/admin/admin-localization';
+	import { localizeAdmin } from '$lib/admin/admin-localization';
 
 	let { children } = $props();
 	let drawerOpen = $state(false);
@@ -32,7 +32,7 @@
 		}
 	});
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let adminRoot = $state<HTMLDivElement>();
 
 	onMount(() => {
@@ -44,12 +44,11 @@
 		return localizeAdmin(adminRoot, currentLang);
 	});
 
-	beforeNavigate(({ to, cancel }) => {
+	beforeNavigate(({ to, type, cancel }) => {
 		if (!to || (to.url.pathname !== '/admin' && !to.url.pathname.startsWith('/admin/'))) return;
-		if (consumeFrenchAdminNavigation()) return;
-		if (currentLang !== 'ht' || to.url.searchParams.has('lang')) return;
+		if (type === 'popstate' || currentLang !== 'fr' || to.url.searchParams.has('lang')) return;
 		const target = new URL(to.url);
-		target.searchParams.set('lang', 'ht');
+		target.searchParams.set('lang', 'fr');
 		cancel();
 		void goto(target.pathname + target.search + target.hash);
 	});

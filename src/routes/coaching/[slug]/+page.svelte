@@ -19,12 +19,11 @@
 	import { initiatePlopplopPayment } from '$lib/services/payments';
 	import { toast } from '$lib/toast.svelte';
 
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	function setLanguage(language: 'fr' | 'ht') {
 		const url = new URL(page.url);
-		if (language === 'ht') url.searchParams.set('lang', 'ht');
-		else url.searchParams.delete('lang');
+		url.searchParams.set('lang', language);
 		void goto(`${url.pathname}${url.search}${url.hash}`, { replaceState: true, noScroll: true });
 	}
 
@@ -140,9 +139,9 @@
 	let t = $derived(i18n[currentLang]);
 
 	function getHref(path: string): string {
-		if (currentLang !== 'ht') return path;
+		if (currentLang !== 'fr') return path;
 		const url = new URL(path, page.url);
-		url.searchParams.set('lang', 'ht');
+		url.searchParams.set('lang', 'fr');
 		return `${url.pathname}${url.search}${url.hash}`;
 	}
 

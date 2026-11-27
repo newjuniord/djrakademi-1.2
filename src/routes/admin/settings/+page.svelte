@@ -46,7 +46,7 @@
 	let loadError = $state<string | null>(null);
 	let logoFile = $state<File | null>(null);
 	let logoPreview = $state<string | null>(null);
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 	let localizedLoadError = $derived(
 		loadError && currentLang === 'ht'
 			? translateAdminMessage(loadError, 'ht') === loadError

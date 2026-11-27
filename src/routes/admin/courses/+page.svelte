@@ -45,7 +45,7 @@
 	// Search & Filter state
 	let searchQuery = $state('');
 	let statusFilter = $state<'all' | 'published' | 'draft'>('all');
-	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'ht' ? 'ht' : 'fr');
+	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
 
 	// Drawer state
 	let drawerOpen = $state(false);
