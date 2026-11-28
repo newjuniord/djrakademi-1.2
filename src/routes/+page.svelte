@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import PublicHeader from '$lib/components/PublicHeader.svelte';
@@ -10,6 +11,7 @@
 	import { getPublishedCourses } from '$lib/services/courses';
 	import { getPublishedEbooks } from '$lib/services/ebooks';
 	import { getActiveCoachingServices } from '$lib/services/coaching';
+	import { getAccountLibrary } from '$lib/services/library';
 	import type { Course, Ebook } from '$lib/types/admin';
 	import type { CoachingService } from '$lib/types/coaching';
 	import { toast } from '$lib/toast.svelte';
@@ -51,6 +53,7 @@
 			heroIntro2: "DJR Akademi s'adresse à tous ceux qui souhaitent prendre une longueur d'avance à l'ère de l'intelligence artificielle.",
 			ctaCourses: "Découvrir les formations",
 			ctaCoaching: "Réserver une consultation",
+			mySpace: "Mon espace",
 			ratingText: "Évaluation de 4,9 sur 5, plus de 600 étudiants",
 			ratingScore: "4,9/5",
 			ratingCount: "600+ étudiants",
@@ -122,6 +125,7 @@
 			heroIntro2: "DJR Akademi kreye pou tout moun ki pa vle rete dèyè nan epòk entèlijans atifisyèl la.",
 			ctaCourses: "Gade fòmasyon yo",
 			ctaCoaching: "Rezève yon konsiltasyon",
+			mySpace: "Espas mwen",
 			ratingText: "Evalyasyon 4.9 sou 5, plis pase 600 etidyan",
 			ratingScore: "4.9/5",
 			ratingCount: "600+ etidyan",
@@ -197,6 +201,21 @@
 	let publishedEbooks = $state<Ebook[]>([]);
 	let activeCoaching = $state<CoachingService[]>([]);
 	let publishedBundles = $state<Bundle[]>([]);
+
+	const mobileViewport = new MediaQuery('width < 40rem');
+	let hasLibraryContent = $state(false);
+
+	$effect(() => {
+		hasLibraryContent = false;
+		if (!mobileViewport.current || !authState.user) return;
+
+		let active = true;
+		getAccountLibrary().then(({ courseIds, ebooks }) => {
+			if (active) hasLibraryContent = courseIds.length > 0 || ebooks.length > 0;
+		}).catch(() => undefined);
+
+		return () => { active = false; };
+	});
 
 	// Support Peman state
 	let supportMethod = $state<'carte' | 'mobile'>('carte');
@@ -739,9 +758,46 @@
 	</main>
 
 	<PublicFooter />
+
+	{#if hasLibraryContent}
+		<a href={getHref('/dashboard')} class="mobile-library-link">
+			<BookOpen size={20} aria-hidden="true" />
+			<span>{t.mySpace}</span>
+			<ArrowRight size={18} aria-hidden="true" />
+		</a>
+	{/if}
 </div>
 
 <style>
+	.mobile-library-link {
+		position: fixed;
+		z-index: 40;
+		inset-inline: max(1.25rem, env(safe-area-inset-left)) max(5.5rem, calc(4.25rem + env(safe-area-inset-right)));
+		bottom: calc(1.25rem + env(safe-area-inset-bottom));
+		display: flex;
+		min-height: 3.5rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.625rem;
+		padding: 0.625rem;
+		border-radius: 9999px;
+		background: #f2b934;
+		color: #090806;
+		font-size: 0.9375rem;
+		font-weight: 750;
+		text-align: center;
+		box-shadow: 0 6px 22px rgb(0 0 0 / 25%);
+	}
+
+	.mobile-library-link:hover {
+		background: #f8c64a;
+	}
+
+	.mobile-library-link:focus-visible {
+		outline: 2px solid #f2b934;
+		outline-offset: 4px;
+	}
+
 	.home-hero-shell {
 		position: relative;
 		isolation: isolate;
