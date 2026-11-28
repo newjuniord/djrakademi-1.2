@@ -39,6 +39,8 @@ export interface AdminUserDetail extends AdminUser {
 	whatsapp?: string;
 }
 
+export type AdminUserListItem = AdminUserDetail & { phone?: string };
+
 export interface AdminSession {
 	id: string;
 	name: string;
@@ -156,7 +158,7 @@ export function getAdminUsers(params: {
 	limit: number;
 	search?: string;
 	status?: 'active' | 'disabled';
-}): Promise<PaginatedResult<AdminUser>> {
+}): Promise<PaginatedResult<AdminUserListItem>> {
 	return adminRequest(`/users${queryString(params)}`);
 }
 

@@ -63,6 +63,60 @@ async function getProfileByUserId(tables: ReturnType<typeof adminServices>['tabl
 	return result.rows[0] || null;
 }
 
+async function listAllAuthUsers(users: ReturnType<typeof adminServices>['users']) {
+	const batchSize = 100;
+	const accounts = [];
+	let cursor: string | undefined;
+	do {
+		const batch = await users.list({
+			queries: [Query.orderAsc('$id'), Query.limit(batchSize), ...(cursor ? [Query.cursorAfter(cursor)] : [])],
+			total: false
+		});
+		accounts.push(...batch.users);
+		cursor = batch.users.length === batchSize ? batch.users[batchSize - 1].$id : undefined;
+	} while (cursor);
+	return accounts;
+}
+
+type AdminUserListRecord = {
+	user_id: string;
+	name: string;
+	email: string;
+	whatsapp?: string;
+	phone?: string;
+	accountName?: string;
+	profileEmail?: string;
+	status: 'active' | 'disabled';
+	created_at: string;
+};
+
+function normalizeSearchText(value: string) {
+	return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function phoneDigits(value = '') {
+	return value.replace(/\D/g, '');
+}
+
+function filterAdminUsers(users: AdminUserListRecord[], search: string) {
+	const terms = normalizeSearchText(search).split(/\s+/);
+	const phoneQuery = /^[\d+\s().-]+$/.test(search) ? phoneDigits(search) : '';
+
+	return users.filter((user) => {
+		const numbers = [phoneDigits(user.phone), phoneDigits(user.whatsapp)];
+		if (phoneQuery && numbers.some((number) =>
+			number.includes(phoneQuery) || (phoneQuery.startsWith('00') && phoneQuery.length > 2 && number.startsWith(phoneQuery.slice(2)))
+		)) return true;
+
+		const fields = [user.user_id, user.name, user.email, user.accountName, user.profileEmail]
+			.map((value) => normalizeSearchText(value || ''));
+		return terms.every((term) =>
+			fields.some((field) => field.includes(term))
+			|| (!phoneQuery && /^\d+$/.test(term) && numbers.some((number) => number.includes(term)))
+		);
+	});
+}
+
 async function getSettingsRow(tables: ReturnType<typeof adminServices>['tables']) {
 	try {
 		return await tables.getRow({ databaseId: DATABASE_ID, tableId: SETTINGS_TABLE, rowId: SETTINGS_ROW_ID });
@@ -301,61 +355,38 @@ export const GET: RequestHandler = async ({ request, params, url }) => {
 			const { page, limit, offset } = normalizePage(url);
 			const search = (url.searchParams.get('search') || '').trim();
 			const status = url.searchParams.get('status');
-			const { tables, users: appwriteUsers } = adminServices();
+			const { users: appwriteUsers } = adminServices();
+			const [accounts, profiles] = await Promise.all([
+				listAllAuthUsers(appwriteUsers),
+				listAllRows(tables, 'profiles')
+			]);
 
-			// Fetch users from Appwrite Auth
-			let authUsersList: any[] = [];
-			try {
-				const authUsersRes = await appwriteUsers.list({ queries: [Query.orderDesc('$createdAt'), Query.limit(100)] });
-				authUsersList = authUsersRes.users || [];
-			} catch (e) {
-				console.warn('[Admin API] Failed to list Appwrite Auth users:', e);
-			}
-
-			// Fetch profiles from database table
-			let profileRows: any[] = [];
-			try {
-				const profilePage = await tables.listRows({ databaseId: DATABASE_ID, tableId: 'profiles', queries: [Query.limit(100)] });
-				profileRows = profilePage.rows || [];
-			} catch (e) {
-				console.warn('[Admin API] Failed to list profiles:', e);
-			}
-
-			// Map profiles by user_id or $id
-			const profileMap = new Map<string, any>();
-			for (const p of profileRows) {
-				if (p.user_id) profileMap.set(p.user_id, p);
-				profileMap.set(p.$id, p);
-			}
-
-			// Combine Auth users and profile rows
-			const userMap = new Map<string, any>();
-			for (const u of authUsersList) {
-				const profile = profileMap.get(u.$id);
-				userMap.set(u.$id, {
-					$id: u.$id,
-					user_id: u.$id,
-					name: profile?.name || u.name || 'Utilisateur',
-					email: u.email || profile?.email || '',
-					whatsapp: profile?.whatsapp || u.phone || undefined,
-					status: (u.status === false || profile?.status === 'disabled') ? 'disabled' : 'active',
-					created_at: u.$createdAt || profile?.created_at || profile?.$createdAt
+			const userMap = new Map<string, AdminUserListRecord>();
+			for (const profile of profiles) {
+				const id = profile.user_id || profile.$id;
+				userMap.set(id, {
+					user_id: id,
+					name: profile.name || '',
+					email: profile.email || '',
+					whatsapp: profile.whatsapp || undefined,
+					status: profile.status === 'disabled' ? 'disabled' : 'active',
+					created_at: profile.created_at || profile.$createdAt
 				});
 			}
 
-			for (const p of profileRows) {
-				const id = p.user_id || p.$id;
-				if (!userMap.has(id)) {
-					userMap.set(id, {
-						$id: id,
-						user_id: id,
-						name: p.name || 'Utilisateur',
-						email: p.email || '',
-						whatsapp: p.whatsapp,
-						status: p.status === 'disabled' ? 'disabled' : 'active',
-						created_at: p.created_at || p.$createdAt
-					});
-				}
+			for (const account of accounts) {
+				const profile = userMap.get(account.$id);
+				userMap.set(account.$id, {
+					user_id: account.$id,
+					name: profile?.name || account.name || '',
+					email: account.email || profile?.email || '',
+					whatsapp: profile?.whatsapp,
+					phone: account.phone || undefined,
+					accountName: account.name,
+					profileEmail: profile?.email,
+					status: account.status === false || profile?.status === 'disabled' ? 'disabled' : 'active',
+					created_at: account.$createdAt || profile?.created_at || ''
+				});
 			}
 
 			let combinedUsers = Array.from(userMap.values());
@@ -364,11 +395,12 @@ export const GET: RequestHandler = async ({ request, params, url }) => {
 				combinedUsers = combinedUsers.filter((u) => u.status === status);
 			}
 			if (search) {
-				const s = search.toLowerCase();
-				combinedUsers = combinedUsers.filter((u) => u.name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s));
+				combinedUsers = filterAdminUsers(combinedUsers, search);
 			}
 
-			combinedUsers.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+			combinedUsers.sort((a, b) =>
+				(Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || a.user_id.localeCompare(b.user_id)
+			);
 
 			const total = combinedUsers.length;
 			const paginatedUsers = combinedUsers.slice(offset, offset + limit);
@@ -377,7 +409,11 @@ export const GET: RequestHandler = async ({ request, params, url }) => {
 			const grants = userIds.length ? await listAllRows(tables, 'access_grants', [Query.equal('user_id', userIds)]) : [];
 			const counts = grantCounts(grants);
 
-			return json({ items: paginatedUsers.map((profile) => mapAdminUser(profile, counts.get(profile.user_id))), total, page, limit });
+			const items = paginatedUsers.map((user) => ({
+				...mapAdminUser(user, counts.get(user.user_id)),
+				phone: user.phone
+			}));
+			return json({ items, total, page, limit }, { headers: { 'Cache-Control': 'private, no-store' } });
 		}
 
 		if (parts[0] === 'users' && parts.length === 2) {

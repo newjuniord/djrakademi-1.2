@@ -19,9 +19,9 @@
 		ChevronRight,
 		Loader2
 	} from 'lucide-svelte';
-	import { getAdminUsers, getAdminProducts, setAdminUserStatus, createAdminAccessGrant, type AdminProductOption } from '$lib/admin/admin-client';
+	import { getAdminUsers, getAdminProducts, setAdminUserStatus, createAdminAccessGrant, type AdminProductOption, type AdminUserListItem } from '$lib/admin/admin-client';
 
-	let users = $state<AdminUser[]>([]);
+	let users = $state<AdminUserListItem[]>([]);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let totalUsers = $state(0);
@@ -52,7 +52,11 @@
 	}
 
 	let totalPages = $derived(Math.max(1, Math.ceil(totalUsers / pageSize)));
+	let isFiltered = $derived(Boolean(searchQuery.trim()) || statusFilter !== 'all');
 	let currentLang = $derived<'fr' | 'ht'>(page.url.searchParams.get('lang') === 'fr' ? 'fr' : 'ht');
+	let countLabel = $derived(currentLang === 'ht'
+		? (isFiltered ? 'rezilta' : 'itilizatè')
+		: (isFiltered ? 'résultat' : 'utilisateur') + (totalUsers === 1 ? '' : 's'));
 	let startRange = $derived(totalUsers === 0 ? 0 : (currentPage - 1) * pageSize + 1);
 	let endRange = $derived(Math.min(currentPage * pageSize, totalUsers));
 
@@ -64,8 +68,9 @@
 		try {
 			const result = await getAdminUsers({ page: currentPage, limit: pageSize, search: searchQuery.trim() || undefined, status: statusFilter === 'all' ? undefined : statusFilter });
 			if (request !== requestNumber) return;
-			users = result.items;
 			totalUsers = result.total;
+			users = result.items;
+			if (currentPage > totalPages) currentPage = totalPages;
 		} catch (error) {
 			if (request === requestNumber) loadError = error instanceof Error ? error.message : 'Impossible de charger les utilisateurs.';
 		} finally {
@@ -80,8 +85,12 @@
 
 	$effect(() => {
 		searchQuery; statusFilter; currentPage; pageSize;
+		loading = true;
 		const timer = setTimeout(loadUsers, 250);
-		return () => clearTimeout(timer);
+		return () => {
+			clearTimeout(timer);
+			requestNumber++;
+		};
 	});
 
 	function getInitials(name: string): string {
@@ -150,12 +159,7 @@
 
 		try {
 			await setAdminUserStatus(targetId, newStatus);
-			users = users.map((u) => {
-				if (u.id === targetId) {
-					return { ...u, status: newStatus };
-				}
-				return u;
-			});
+			await loadUsers();
 			showToast(newStatus === 'disabled' ? 'Utilisateur désactivé' : 'Utilisateur réactivé');
 		} catch (e) {
 			console.error('Failed to update status in Appwrite:', e);
@@ -170,7 +174,7 @@
 		actionSaving = true;
 		try {
 			await setAdminUserStatus(user.id, 'active');
-			users = users.map((item) => item.id === user.id ? { ...item, status: 'active' } : item);
+			await loadUsers();
 			showToast('Utilisateur réactivé avec succès');
 		} catch (error) {
 			showToast(error instanceof Error ? error.message : 'Impossible de réactiver cet utilisateur.');
@@ -195,7 +199,7 @@
 				</div>
 				<div class="flex items-center gap-2 self-start sm:self-auto">
 					<span class="badge badge-lg font-bold bg-base-200/60 shadow-xs border-none px-4 py-3.5 text-sm rounded-none">
-						{totalUsers} utilisateurs
+						{totalUsers} {countLabel}
 					</span>
 				</div>
 			</div>
@@ -207,7 +211,8 @@
 					<Search size={18} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40 pointer-events-none" />
 					<input
 						type="text"
-						placeholder="Rechercher par nom ou e-mail…"
+						aria-label={currentLang === 'ht' ? 'Chèche yon itilizatè selon non, imèl, telefòn oswa idantifyan' : 'Rechercher un utilisateur par nom, e-mail, téléphone ou identifiant'}
+						placeholder={currentLang === 'ht' ? 'Non, imèl, telefòn oswa idantifyan…' : 'Nom, e-mail, téléphone ou identifiant…'}
 						bind:value={searchQuery}
 						oninput={() => (currentPage = 1)}
 						class="input input-ghost bg-base-200/50 w-full pl-12 pr-10 h-11 text-sm rounded-none focus:bg-base-100 focus:shadow-xs border-none"
@@ -215,8 +220,9 @@
 					{#if searchQuery}
 						<button
 							type="button"
+							aria-label={currentLang === 'ht' ? 'Efase rechèch la' : 'Effacer la recherche'}
 							class="absolute right-3.5 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
-							onclick={() => (searchQuery = '')}
+							onclick={() => { searchQuery = ''; currentPage = 1; }}
 						>
 							<X size={16} />
 						</button>
@@ -230,7 +236,7 @@
 						class="px-4 py-2 text-xs font-semibold rounded-none transition-all {statusFilter === 'all' ? 'bg-base-100 text-base-content shadow-xs font-bold' : 'text-base-content/60 hover:text-base-content'}"
 						onclick={() => { statusFilter = 'all'; currentPage = 1; }}
 					>
-						{currentLang === 'ht' ? 'Tout' : 'Tous'} ({totalUsers})
+					{currentLang === 'ht' ? 'Tout' : 'Tous'}
 					</button>
 					<button
 						type="button"
@@ -264,7 +270,7 @@
 
 		<!-- Table Component with Alternating Fills (odd:bg-secondary / odd:bg-base-200/40) -->
 		<div class="overflow-x-auto min-h-[360px] pb-16">
-			<table class="table w-full rounded-none" aria-label="Table des utilisateurs">
+			<table class="table w-full rounded-none" aria-label="Table des utilisateurs" aria-busy={loading}>
 				<!-- Table Header -->
 				<thead class="bg-base-200/70 text-xs font-bold text-base-content/60 uppercase tracking-wider border-b border-base-200">
 					<tr>
@@ -306,6 +312,12 @@
 										>
 											{user.email}
 										</a>
+										{#if user.whatsapp}
+											<span class="text-xs text-base-content/60 mt-0.5">WhatsApp {user.whatsapp}</span>
+										{/if}
+										{#if user.phone && user.phone !== user.whatsapp}
+											<span class="text-xs text-base-content/60 mt-0.5">{currentLang === 'ht' ? 'Telefòn' : 'Téléphone'} {user.phone}</span>
+										{/if}
 									</div>
 								</div>
 							</td>
@@ -422,7 +434,7 @@
 				<button
 					type="button"
 					class="btn btn-ghost bg-base-200/70 hover:bg-base-200 border-none btn-sm rounded-none gap-1 font-semibold text-xs text-base-content/80 disabled:bg-base-200/30 disabled:text-base-content/30"
-					disabled={currentPage === 1}
+					disabled={loading || currentPage === 1}
 					onclick={() => (currentPage = Math.max(1, currentPage - 1))}
 				>
 					<ChevronLeft size={16} />
@@ -436,7 +448,7 @@
 				<button
 					type="button"
 					class="btn btn-ghost bg-base-200/70 hover:bg-base-200 border-none btn-sm rounded-none gap-1 font-semibold text-xs text-base-content/80 disabled:bg-base-200/30 disabled:text-base-content/30"
-					disabled={currentPage >= totalPages}
+					disabled={loading || currentPage >= totalPages}
 					onclick={() => (currentPage = Math.min(totalPages, currentPage + 1))}
 				>
 					Suivant
